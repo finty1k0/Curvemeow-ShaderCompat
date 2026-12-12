@@ -1,0 +1,25 @@
+# Gradle and IDE output
+.gradle/
+build/
+out/
+bin/
+.idea/
+.vscode/
+*.ipr
+*.iws
+*.iml
+.classpath
+.project
+.settings/
+*.launch
+local.properties
+
+# Local Forge runs and output
+/run/
+/runs/
+/shadertest/
+*.log
+*.hprof
+hs_err_pid*
+.DS_Store
+Thumbs.db
