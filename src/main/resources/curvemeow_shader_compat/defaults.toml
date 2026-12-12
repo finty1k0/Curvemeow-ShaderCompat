@@ -1,0 +1,90 @@
+# CurveMeow Shader Compat | paths are relative to the pack's shaders/ directory.
+# Each [[patch]] is a transaction. Each edit must match exactly once by default.
+[[patch]]
+id = "syntax.eclipse.image-layout"
+[[patch.edit]]
+file = "dimensions/final.fsh"
+find = "layout (RGBA8) uniform image2D cloudShadow;"
+replace = "layout (rgba8) uniform image2D cloudShadow;"
+
+[[patch]]
+id = "resource.continuum.lut"
+[[patch.edit]]
+file = "shaders.properties"
+contains = "customTexture.colorLookup3D"
+mode = "literal"
+find = "customTexture.colorLookup3D=InternalLib/Samplers/colorLookup3D.DAT"
+replace = "customTexture.colorLookup3D=InternalLib/Samplers/colorLookup3D.dat"
+
+# The inferred rectangle size is constant on ordinary rectangular quads.
+# On triangles its interpolation varies, so sample the original UV directly.
+[[patch]]
+id = "texture.helian.anisotropy"
+[[patch.edit]]
+file = "programs/gbuffers/Terrain.vert"
+find = "flat out vec4 coordRange;"
+replace = "flat out vec4 coordRange; out vec2 cmExtent;"
+[[patch.edit]]
+file = "programs/gbuffers/Terrain.vert"
+find = "coordRange = vec4(minCoord, coordSize);"
+replace = "coordRange = vec4(minCoord, coordSize); cmExtent = coordSize;"
+[[patch.edit]]
+file = "programs/gbuffers/Terrain.frag"
+find = "flat in vec4 coordRange;"
+replace = "flat in vec4 coordRange; in vec2 cmExtent;"
+[[patch.edit]]
+file = "programs/gbuffers/Terrain.frag"
+find = "vec4 albedoData = anisotropicFilter(texcoord, albedoTexSize, albedoTexelSize, texGradX, texGradY, coordRange, quadSize);"
+replace = '''
+bool cmIrregular = any(greaterThan(fwidth(cmExtent), vec2(1e-7))) || any(lessThanEqual(coordRange.zw, vec2(0.0)));
+vec4 albedoData = cmIrregular ? textureGrad(gtexture, texcoord, texGradX, texGradY)
+    : anisotropicFilter(texcoord, albedoTexSize, albedoTexelSize, texGradX, texGradY, coordRange, quadSize);
+'''
+
+[[patch]]
+id = "texture.continuum.parallax"
+[[patch.edit]]
+file = "Passes/GBuffersMain.vert"
+find = "flat varying vec2 tileSize;"
+replace = "flat varying vec2 tileSize; varying vec2 cmExtent;"
+[[patch.edit]]
+file = "Passes/GBuffersMain.vert"
+find = "midCoord = mc_midTexCoord.xy;"
+replace = "midCoord = mc_midTexCoord.xy; cmExtent = abs(gl_MultiTexCoord0.xy - mc_midTexCoord.xy) * 2.0;"
+[[patch.edit]]
+file = "Passes/GBuffersMain.frag"
+find = "flat varying vec2 tileSize;"
+replace = "flat varying vec2 tileSize; varying vec2 cmExtent;"
+[[patch.edit]]
+file = "Passes/GBuffersMain.frag"
+find = '''
+vec2 pomcoord = (material == 10.0 || material == 11.0) ? texcoord : pom(texcoord, texD, shadow);
+vec2 wrapcoord = (material == 10.0 || material == 11.0) ? texcoord : wrapCoord(pomcoord);
+'''
+replace = '''
+bool cmIrregular = any(greaterThan(fwidth(cmExtent), vec2(1e-7))) || any(lessThanEqual(tileSize, vec2(0.0)));
+bool cmDirect = cmIrregular || material == 10.0 || material == 11.0;
+vec2 pomcoord = cmDirect ? texcoord : pom(texcoord, texD, shadow);
+vec2 wrapcoord = cmDirect ? texcoord : wrapCoord(pomcoord);
+'''
+[[patch.edit]]
+file = "Passes/GBuffersMain.frag"
+expect = 2
+find = "if (abs(midCoord.$axis - pomcoord.$axis) > tileSize.$axis * 0.5 && wrap.$axis < 0.5)"
+replace = "if (!cmIrregular && abs(midCoord.$axis - pomcoord.$axis) > tileSize.$axis * 0.5 && wrap.$axis < 0.5)"
+
+# Only affected renderers need this workaround. Keep current-frame AO.
+[[patch]]
+id = "lighting.photon.ao-history"
+gpu = "Arc"
+[[patch.edit]]
+file = "include/buffers.glsl"
+mode = "literal"
+contains = "colortex6Format  = RGBA16;"
+find = "colortex6Clear  = false"
+replace = "colortex6Clear  = true"
+[[patch.edit]]
+file = "program/d3_ao.fsh"
+contains = "history_bent_normal"
+find = "if (clamp01(previous_screen_pos.xy) == previous_screen_pos.xy)"
+replace = "if (false)"
