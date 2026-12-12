@@ -83,4 +83,6 @@ replace = "InternalLib/Samplers/colorLookup3D.dat"
 .\gradlew.bat clean build
 ```
 
-`rules/` 解析规则和生成替换计划，`client/PackSession` 管理加载周期和失败重试，`mixin/` 只连接 Oculus 的通用入口。新增同类型修复只需修改 TOML。
+`rules/` 解析规则和生成替换计划，`mixin/` 连接 Oculus 的通用入口。`client/OculusAdapter` 管理加载线程、属性路径、GPU 查询和 Minecraft 调度，`PackSession` 维护一次加载的替换快照，`ReloadGuard` 控制失败重试。新增同类型修复只需修改 TOML。
+
+当前适配层按 Oculus 1.8.0 的同线程读取方式工作。如果先读源码再拿到属性根目录，当前加载保持原始源码，避免只替换后半段。适配其他加载器时需重新核对读取顺序和线程模型。模组没有独立玩家界面，诊断日志保持英文。TOML 只定义修复规则。
