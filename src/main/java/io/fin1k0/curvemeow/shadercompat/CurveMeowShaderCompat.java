@@ -1,6 +1,7 @@
 package io.fin1k0.curvemeow.shadercompat;
 
 import com.mojang.logging.LogUtils;
+
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -16,11 +17,13 @@ public final class CurveMeowShaderCompat {
         @SubscribeEvent
         public static void setup(FMLClientSetupEvent event) {
             ModList mods = ModList.get();
-            LogUtils.getLogger().info(
-                    "CurveMeow Shader Compat loaded (CurveMeow={}, Embeddium={}, Oculus={}). No patches enabled.",
-                    mods.isLoaded("curvemeow"),
-                    mods.isLoaded("embeddium"),
-                    mods.isLoaded("oculus"));
+            LogUtils.getLogger()
+                    .info(
+                            "CurveMeow Shader Compat loaded (CurveMeow={}, Embeddium={},"
+                                    + " Oculus={}).",
+                            mods.isLoaded("curvemeow"),
+                            mods.isLoaded("embeddium"),
+                            mods.isLoaded("oculus"));
         }
     }
 }
