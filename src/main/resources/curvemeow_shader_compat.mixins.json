@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_17",
+  "package": "io.fin1k0.curvemeow.shadercompat.mixin",
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
