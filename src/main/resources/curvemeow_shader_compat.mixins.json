@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "compatibilityLevel": "JAVA_17",
   "package": "io.fin1k0.curvemeow.shadercompat.mixin",
-  "client": ["IrisMixin", "ShaderPackMixin", "IncludeGraphMixin"],
+  "client": ["IrisMixin", "ShaderPackMixin", "IncludeGraphMixin", "CellSyncMixin", "LodSourceMixin", "LodPipelineMixin", "LodTerrainMixin"],
   "injectors": {
     "defaultRequire": 1
   }

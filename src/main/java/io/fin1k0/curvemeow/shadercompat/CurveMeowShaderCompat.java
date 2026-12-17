@@ -17,6 +17,8 @@ public final class CurveMeowShaderCompat {
         @SubscribeEvent
         public static void setup(FMLClientSetupEvent event) {
             ModList mods = ModList.get();
+            if (mods.isLoaded("curvemeow") && mods.isLoaded("voxy"))
+                event.enqueueWork(io.fin1k0.curvemeow.shadercompat.lod.LodBridge::install);
             LogUtils.getLogger()
                     .info(
                             "CurveMeow Shader Compat loaded (CurveMeow={}, Embeddium={},"

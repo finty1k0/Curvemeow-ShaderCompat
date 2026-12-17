@@ -1,12 +1,28 @@
-# CurveMeow Shader Compat 0.1.0
+# CurveMeow Shader Compat 0.2.0
 
 在 Minecraft 1.20.1 Forge 客户端加载光影时，根据 TOML 规则在内存中替换着色器代码和属性。原始 ZIP、目录里的光影源码和玩家的光影选项保持原样。每次 Oculus 加载光影时重新选取规则，正常绘制时不会检索源码。
 
 ## 安装
 
-把 [独立 JAR](build/libs/curvemeow-shader-compat-0.1.0.jar) 放入客户端实例的 `mods/`，搭配 CurveMeow、Embeddium 和 Oculus，直接选用原始光影包。不要同时安装旧开发版。无需安装到服务器，无需生成配置。此版本只对接 Oculus 的加载入口，未安装 Oculus 时没有光影处理功能。匹配不依赖 CurveMeow 的类，即使未装本体，装有 Oculus 时仍会匹配规则。
+把 [独立 JAR](build/libs/curvemeow-shader-compat-0.2.0.jar) 放入客户端实例的 `mods/`，搭配 CurveMeow、Embeddium 和 Oculus，直接选用原始光影包。不要同时安装旧开发版。无需安装到服务器，无需生成配置。光影规则和 NeoVoxy 联动可以独立运行。仅使用光影修复时可不装 CurveMeow 和 NeoVoxy。仅使用远景联动时可不装 Oculus。
 
 实测环境为 Forge 47.4.17、Embeddium 0.3.31、Oculus 1.8.0、Intel Arc Graphics。其他版本的内部方法可能不同。
+
+## NeoVoxy 精细远景
+
+用 Forge 1.20.1、Embeddium、CurveMeow 0.5.5、[NeoVoxy Forge 客户端](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 和本模组联用。测试版本为 NeoVoxy 0.4.0-beta.2，依赖其 MDIC 渲染路径和远景绘制钩子。该 JAR 不含 NeoVoxy 的类、资源、源码或嵌套 JAR，用户需分别安装。其他分支的 Voxy 不保证兼容。
+
+1. 在 NeoVoxy 中启用渲染，选择较高的渲染质量。验证时使用最高档，`sub_division_size` 为 28。需要光影时使用兼容 Voxy 的光影包。世界曲率请保持关闭。
+2. 先让测试建筑进入正常视距。离开后，当 NeoVoxy 对该区域绘制最高精度 **LOD0** 时，切面、体素形状和贴纸可见。更粗层级继续使用 NeoVoxy 的原模型。可见范围由实际 LOD 选择决定，与屏幕分辨率、视角和质量设置有关。
+3. 日志中的 `[CMSC] NeoVoxy LOD0 hook installed` 表示已注册，`CurveMeow LOD0 batches submitted` 表示开始提交兼容绘制。传入 JVM 参数 `-Dcmsc.disableLod=true` 可独立关闭该功能。
+
+**数据和限制**
+
+- 只保留本次会话内客户端同步过的模型。卸载区块后可继续显示，新区块快照会替换旧数据。切换世界或维度、退出游戏后清空。本模组不扫描存档，不改写 NeoVoxy 数据库，不额外请求未加载区块。只从远处首次进入存档时，未同步的贴纸不会凭空恢复。
+- 每个候选区段为 32³ 格。按相机距离优先，候选范围各轴 ±16 个区段，最多 256 个绘制批次和 150 万顶点，每帧最多重建 2 个区段。没有对应模型、等待上传或超预算的格子继续显示普通地形。CPU 快照也有容量限制，较旧的记录可能被淘汰。
+- 保留本体生成的三角形、纹理坐标和顶点颜色。远景使用 NeoVoxy 的远景方块着色器和快照光照，亮度和材质特效可能与近景不同。未同步相邻方块的隐藏面，极细的镂空边缘可能有差异。启用地球曲率时停用替换，避免平直网格与弯曲地形错位。
+
+**维护入口**　CellSyncMixin 在本体接收同步后更新 SectionCache。TileMesh 读取本体 Forge 模型，资源重载后重建。NeoHooks 在运行时连接可选的绘制入口。LodShaders 在内存中插入自己的着色器逻辑，LodRenderer 使用区段表和间接绘制命令，让本帧真正绘制的 LOD0 区段启用替换。只有存在已上传三角形的格子才屏蔽原方块，不会改变粗层级网格。此逻辑不经过 TOML 规则。
 
 ## 配置来源
 
@@ -77,7 +93,7 @@ replace = "InternalLib/Samplers/colorLookup3D.dat"
 
 ## 独立开发
 
-使用 JDK 17 打开此目录的 Gradle 工程。ForgeGradle 6.0.54、Gradle 8.8、Forge 47.4.0。编译不依赖本体源码、外部光影、Oculus 或 Embeddium JAR。
+使用 JDK 17 打开此目录的 Gradle 工程。ForgeGradle 6.0.54、Gradle 8.8、Forge 47.4.0。先在相邻的 `../0` 执行 `.\gradlew.bat classes`，或用 `-PcurveClasses=<目录>` 指定本体编译输出。仅用 compileOnly 读取本体签名，编译无需 NeoVoxy、外部光影、Oculus 或 Embeddium JAR。
 
 ```powershell
 .\gradlew.bat clean build

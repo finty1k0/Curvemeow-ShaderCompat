@@ -8,7 +8,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 displayTest="IGNORE_ALL_VERSION"
-description='''Applies configurable in-memory shader compatibility rules when loading packs in Oculus.'''
+description='''In-memory Oculus shader rules and optional CurveMeow geometry at NeoVoxy LOD0.'''
 
 [[dependencies.${mod_id}]]
     modId="forge"

@@ -1,0 +1,145 @@
+package io.fin1k0.curvemeow.shadercompat.lod;
+
+import com.mojang.logging.LogUtils;
+
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Activate only if both mods and the supported render hook are present. */
+@Mod.EventBusSubscriber(modid = "curvemeow_shader_compat", value = Dist.CLIENT)
+public final class LodBridge {
+    private static NeoHooks api;
+    private static SectionCache cache;
+    private static LodRenderer renderer;
+    private static Object pipeline, viewport;
+    private static int shader;
+    private static boolean bound, reported;
+
+    public static boolean enabled() {
+        return api != null;
+    }
+
+    public static void install() {
+        if (Boolean.getBoolean("cmsc.disableLod")) return;
+        try {
+            var hooks = new NeoHooks();
+            hooks.register(LodBridge::callback);
+            cache = new SectionCache();
+            renderer = new LodRenderer();
+            api = hooks;
+            LogUtils.getLogger().info("[CMSC] NeoVoxy LOD0 hook installed");
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            fail(e);
+        }
+    }
+
+    private static Object callback(Object proxy, java.lang.reflect.Method method, Object[] args) {
+        switch (method.getName()) {
+            case "render" -> render(args[0], args[1], (Integer) args[2]);
+            case "onResourceReload" -> reload();
+            case "equals" -> {
+                return proxy == args[0];
+            }
+            case "hashCode" -> {
+                return System.identityHashCode(proxy);
+            }
+            case "toString" -> {
+                return "CurveMeow LOD0";
+            }
+        }
+        return null;
+    }
+
+    private static void fail(Throwable e) {
+        api = null;
+        pipeline = viewport = null;
+        LogUtils.getLogger().warn("[CMSC] Optional LOD bridge disabled. Keeping normal terrain", e);
+    }
+
+    public static void snapshot(Object packet) {
+        try {
+            cache.receive(packet);
+        } catch (RuntimeException | LinkageError e) {
+            fail(e);
+        }
+    }
+
+    public static void begin(Object owner, Object view) {
+        pipeline = viewport = null;
+        bound = false;
+        if (!enabled()) return;
+        try {
+            var level = Minecraft.getInstance().level;
+            cache.reset(level);
+            if (level == null || api.curve.getInt(api.config.get(null)) >= 50) return;
+            var center =
+                    SectionCache.Key.camera(
+                            api.x.getDouble(view), api.y.getDouble(view), api.z.getDouble(view));
+            if (!renderer.prepare(cache, center)) return;
+            shader = (Integer) api.id.invoke(api.shader.invoke(null, owner));
+            if (shader == 0) return;
+            pipeline = owner;
+            viewport = view;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            fail(e);
+        }
+    }
+
+    public static void bind() {
+        if (pipeline == null) return;
+        try {
+            bound |= renderer.bind();
+        } catch (RuntimeException | LinkageError e) {
+            fail(e);
+        }
+    }
+
+    public static void unbind() {
+        if (renderer != null) {
+            try {
+                renderer.unbind();
+            } catch (RuntimeException | LinkageError e) {
+                fail(e);
+            }
+        }
+    }
+
+    static void render(Object owner, Object view, int depth) {
+        if (!bound || owner != pipeline || view != viewport) return;
+        try {
+            renderer.draw(api, view, depth, shader);
+            if (!reported) {
+                reported = true;
+                LogUtils.getLogger().info("[CMSC] CurveMeow LOD0 batches submitted");
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            fail(e);
+        } finally {
+            pipeline = viewport = null;
+        }
+    }
+
+    static void reload() {
+        if (cache != null) cache.invalidate();
+    }
+
+    private static void clear() {
+        if (cache != null) cache.reset(null);
+        if (renderer != null) renderer.release();
+        pipeline = viewport = null;
+    }
+
+    @SubscribeEvent
+    public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
+        clear();
+    }
+
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload e) {
+        if (e.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel) clear();
+    }
+}

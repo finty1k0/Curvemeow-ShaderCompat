@@ -28,12 +28,21 @@ minecraft {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // Development signatures only, never bundled.
+    compileOnly files(providers.gradleProperty("curveClasses").getOrElse("../0/build/classes/java/main"))
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 mixin {
     add sourceSets.main, "${mod_id}.refmap.json"
     config "${mod_id}.mixins.json"
+}
+
+tasks.named('compileJava') {
+    doFirst {
+        if (!classpath.files.any { new File(it, 'io/fin1k0/curvemeow/forge/Cells.class').exists() })
+            throw new GradleException('Run classes in ../0 first or supply -PcurveClasses=<compiled classes directory>')
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
