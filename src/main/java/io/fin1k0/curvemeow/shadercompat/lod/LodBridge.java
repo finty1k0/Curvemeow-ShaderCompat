@@ -79,6 +79,7 @@ public final class LodBridge {
             var center =
                     SectionCache.Key.camera(
                             api.x.getDouble(view), api.y.getDouble(view), api.z.getDouble(view));
+            cache.restoreNear(center);
             if (!renderer.prepare(cache, center)) return;
             shader = (Integer) api.id.invoke(api.shader.invoke(null, owner));
             if (shader == 0) return;

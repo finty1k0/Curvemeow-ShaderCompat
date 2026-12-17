@@ -1,11 +1,22 @@
 package io.fin1k0.curvemeow.shadercompat.lod;
 
+import com.mojang.logging.LogUtils;
+
 import io.fin1k0.curvemeow.forge.Cells;
+import io.fin1k0.curvemeow.forge.Coordinates;
+import io.fin1k0.curvemeow.forge.Materials;
+import io.fin1k0.curvemeow.forge.WorldQueries;
+import io.fin1k0.curvemeow.geometry.V;
+import io.fin1k0.curvemeow.shadercompat.lod.LodFiles.*;
+import io.fin1k0.curvemeow.shadercompat.mixin.CarvedModelAccessor;
 import io.fin1k0.curvemeow.sync.Wire;
+import io.fin1k0.curvemeow.templates.Design;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -48,6 +59,8 @@ final class SectionCache {
     }
 
     final LinkedHashMap<Key, Section> sections = new LinkedHashMap<>(64, .75f, true);
+    private final Set<Column> resident = new HashSet<>();
+    private LodDisk disk;
     private int total;
     private ClientLevel world;
     long revision;
@@ -56,7 +69,9 @@ final class SectionCache {
         if (world == level) return;
         invalidate();
         sections.clear();
+        resident.clear();
         world = level;
+        disk = level == null ? null : CacheLocation.open(level);
         total = 0;
     }
 
@@ -76,62 +91,124 @@ final class SectionCache {
         if (reply.snapshot() != null) changed.add(reply.snapshot());
         for (var u : reply.updates()) changed.add(ChunkPos.asLong(u.target().pos()));
         if (changed.isEmpty()) return;
-        // Only the vertical column of a received chunk can change. Empty terrain
-        // snapshots should not scan all cached blocks or churn the GPU draw table.
+
         for (long chunk : changed) {
-            int x = ChunkPos.getX(chunk) >> 1, z = ChunkPos.getZ(chunk) >> 1;
-            for (int y = level.getMinBuildHeight() >> 5;
-                    y <= ((level.getMaxBuildHeight() - 1) >> 5);
-                    y++) {
-                Key key = new Key(x, y, z);
-                var section = sections.get(key);
-                if (section == null) continue;
-                var entries = section.cells.entrySet().iterator();
-                while (entries.hasNext()) {
-                    var e = entries.next();
-                    if (chunk != ChunkPos.asLong(e.getKey())) continue;
-                    total -= e.getValue().cost();
-                    section.dirty = true;
-                    entries.remove();
-                    revision++;
-                }
-                if (section.cells.isEmpty()) {
-                    section.clearGpu();
-                    sections.remove(key);
-                }
+            var column = new Column(ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
+            remove(column);
+            Map<V, Cell> saved = new HashMap<>();
+            for (var e : cells.chunk(chunk).entrySet()) {
+                var pos = e.getKey();
+                var c = e.getValue();
+                BlockState state = c.block().defaultBlockState();
+                var model = mc.getBlockRenderer().getBlockModel(state);
+                var snapshot = model.getModelData(level, pos, state, ModelData.EMPTY);
+                int block = level.getBrightness(LightLayer.BLOCK, pos.above());
+                int sky = level.getBrightness(LightLayer.SKY, pos.above());
+                if (disk != null)
+                    saved.put(
+                            Coordinates.v(pos),
+                            new Cell(
+                                    BuiltInRegistries.BLOCK.getKey(c.block()).toString(),
+                                    c.design(),
+                                    block,
+                                    sky));
+                if (snapshot != ModelData.EMPTY) add(pos, state, snapshot, c.design(), block, sky);
+            }
+            if (disk != null) disk.save(column, saved);
+        }
+        trim();
+    }
+
+    void restoreNear(Key camera) {
+        if (disk == null) return;
+        try {
+            disk.pump(camera.x, camera.z, resident, this::restore);
+        } catch (RuntimeException | LinkageError | AssertionError failure) {
+            disk = null;
+            LogUtils.getLogger()
+                    .warn(
+                            "[CMSC] Disk restore disabled for this level, keeping live snapshots",
+                            failure);
+        }
+    }
+
+    private void restore(Column key, Map<V, Cell> entries) {
+        // Never call Cells.put/update for a cached record. It is strictly visual.
+        remove(key);
+        for (var e : entries.entrySet()) {
+            var record = e.getValue();
+            var pos = WorldQueries.pos(e.getKey());
+            if (world.isOutsideBuildHeight(pos)) continue;
+            var id = ResourceLocation.tryParse(record.block());
+            if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) continue;
+            var block = BuiltInRegistries.BLOCK.get(id);
+            if (!Materials.allowed(block)) continue;
+            var data =
+                    ModelData.EMPTY
+                            .derive()
+                            .with(CarvedModelAccessor.cmsc$design(), record.design())
+                            .build();
+            add(
+                    pos,
+                    block.defaultBlockState(),
+                    data,
+                    record.design(),
+                    record.blockLight(),
+                    record.skyLight());
+        }
+        trim();
+        if (resident.contains(key))
+            LogUtils.getLogger()
+                    .debug("[CMSC] Restored LOD column {} ({} cells)", key, entries.size());
+    }
+
+    private void add(
+            BlockPos pos, BlockState state, ModelData model, Design design, int block, int sky) {
+        int work = design.shape().mesh().triangles().size() + design.decals().size() * 8;
+        var section = sections.computeIfAbsent(Key.at(pos), k -> new Section());
+        section.cells.put(pos.immutable(), new LodSample(state, model, block, sky, work));
+        resident.add(new Column(pos.getX() >> 4, pos.getZ() >> 4));
+        revision++;
+        total += work;
+        section.dirty = true;
+    }
+
+    private void remove(Column column) {
+        resident.remove(column);
+        int x = column.x() >> 1, z = column.z() >> 1;
+        long chunk = ChunkPos.asLong(column.x(), column.z());
+        for (int y = world.getMinBuildHeight() >> 5;
+                y <= ((world.getMaxBuildHeight() - 1) >> 5);
+                y++) {
+            Key key = new Key(x, y, z);
+            var section = sections.get(key);
+            if (section == null) continue;
+            var entries = section.cells.entrySet().iterator();
+            while (entries.hasNext()) {
+                var e = entries.next();
+                if (chunk != ChunkPos.asLong(e.getKey())) continue;
+                total -= e.getValue().cost();
+                section.dirty = true;
+                entries.remove();
+                revision++;
+            }
+            if (section.cells.isEmpty()) {
+                section.clearGpu();
+                sections.remove(key);
             }
         }
-        for (long chunk : changed)
-            cells.chunk(chunk)
-                    .forEach(
-                            (pos, c) -> {
-                                BlockState state = c.block().defaultBlockState();
-                                var model = mc.getBlockRenderer().getBlockModel(state);
-                                var snapshot =
-                                        model.getModelData(level, pos, state, ModelData.EMPTY);
-                                if (snapshot == ModelData.EMPTY) return;
-                                int work =
-                                        c.mesh().triangles().size()
-                                                + c.design().decals().size() * 8;
-                                var sample =
-                                        new LodSample(
-                                                state,
-                                                snapshot,
-                                                level.getBrightness(LightLayer.BLOCK, pos.above()),
-                                                level.getBrightness(LightLayer.SKY, pos.above()),
-                                                work);
-                                var section =
-                                        sections.computeIfAbsent(Key.at(pos), k -> new Section());
-                                section.cells.put(pos.immutable(), sample);
-                                revision++;
-                                total += work;
-                                section.dirty = true;
-                            });
+    }
+
+    private void trim() {
         while (sections.size() > 2048 || total > 524288) {
             var eldest = sections.entrySet().iterator();
             var section = eldest.next().getValue();
-            for (var sample : section.cells.values()) total -= sample.cost();
             section.clearGpu();
+            for (var e : section.cells.entrySet()) {
+                total -= e.getValue().cost();
+                var pos = e.getKey();
+                resident.remove(new Column(pos.getX() >> 4, pos.getZ() >> 4));
+            }
             eldest.remove();
         }
     }
