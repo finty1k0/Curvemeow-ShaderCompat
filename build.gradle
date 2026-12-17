@@ -64,3 +64,8 @@ tasks.named('jar', Jar) {
                         'Implementation-Version': mod_version)
     finalizedBy 'reobfJar'
 }
+
+tasks.withType(Jar).configureEach {
+    from(project.files('LICENSE.txt', 'NOTICE.txt')) { into 'META-INF' }
+    from('licenses') { into 'META-INF/licenses' }
+}
