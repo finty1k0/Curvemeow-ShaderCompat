@@ -40,7 +40,7 @@ mixin {
 
 tasks.named('compileJava') {
     doFirst {
-        if (!classpath.files.any { new File(it, 'io/fin1k0/curvemeow/forge/Cells.class').exists() })
+        if (!classpath.files.any { new File(it, 'io/finty/curvemeow/forge/Cells.class').exists() })
             throw new GradleException('Run classes in ../0 first or supply -PcurveClasses=<compiled classes directory>')
     }
 }
