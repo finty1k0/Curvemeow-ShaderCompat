@@ -1,0 +1,2 @@
+Copyright (C) Continuum Graphics and Uvraj Ram - All Rights Reserved
+Unauthorized copying or redistributing of any files contained in this repository, via any medium is strictly prohibited.

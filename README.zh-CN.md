@@ -1,0 +1,23 @@
+# Curvemeow Shader Compat
+
+[English](README.md) · 简体中文
+
+Minecraft Java 1.20.1 · Forge 47.x · Beta 0.2.1 · [LGPL-3.0-only](LICENSE.txt) · [第三方声明](NOTICE.txt)
+
+Curvemeow Shader Compat: 修正部分光影包在雕刻面上的显示问题、让 NeoVoxy 远景显示方块的实际形状和贴纸的客户端 Mod
+
+部分光影包按矩形面计算纹理范围，遇到斜面或曲面时渲染出的纹理可能错位;
+Helian-MMCO 和 Continuum 的兼容规则会改用原始纹理坐标采样
+
+[内置规则](src/main/resources/curvemeow_shader_compat/defaults.toml)还包括 Eclipse 的图像格式修正、Continuum 的查色表路径修正，以及 Intel Arc 显卡上 Photon 的环境光遮蔽残影处理;
+在加载光影时规则动态应用于内存中，原光影包文件不变
+
+已加载区域的形状和贴纸单独缓存在本地，重新进入世界后可直接从远处看到
+缓存独立于 NeoVoxy 的数据库，远处建筑的改动会在相应区块重新同步后显示
+
+目前适配 Oculus 1.8.0、Embeddium 0.3.31、Curvemeow 0.5.5 和 [NeoVoxy Forge](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 0.4.0-beta.2
+
+---
+
+部分代码由 AI 辅助编写
+**当前为测试版本，请谨慎使用并注意备份存档数据**
