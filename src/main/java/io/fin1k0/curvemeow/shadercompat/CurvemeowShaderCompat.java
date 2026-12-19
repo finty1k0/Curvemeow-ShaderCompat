@@ -8,8 +8,8 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-@Mod(CurveMeowShaderCompat.ID)
-public final class CurveMeowShaderCompat {
+@Mod(CurvemeowShaderCompat.ID)
+public final class CurvemeowShaderCompat {
     public static final String ID = "curvemeow_shader_compat";
 
     @Mod.EventBusSubscriber(modid = ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -21,7 +21,7 @@ public final class CurveMeowShaderCompat {
                 event.enqueueWork(io.fin1k0.curvemeow.shadercompat.lod.LodBridge::install);
             LogUtils.getLogger()
                     .info(
-                            "CurveMeow Shader Compat loaded (CurveMeow={}, Embeddium={},"
+                            "Curvemeow Shader Compat loaded (Curvemeow={}, Embeddium={},"
                                     + " Oculus={}).",
                             mods.isLoaded("curvemeow"),
                             mods.isLoaded("embeddium"),

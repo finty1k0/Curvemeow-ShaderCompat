@@ -48,7 +48,7 @@ public final class LodBridge {
                 return System.identityHashCode(proxy);
             }
             case "toString" -> {
-                return "CurveMeow LOD0";
+                return "Curvemeow LOD0";
             }
         }
         return null;
@@ -115,7 +115,7 @@ public final class LodBridge {
             renderer.draw(api, view, depth, shader);
             if (!reported) {
                 reported = true;
-                LogUtils.getLogger().info("[CMSC] CurveMeow LOD0 batches submitted");
+                LogUtils.getLogger().info("[CMSC] Curvemeow LOD0 batches submitted");
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             fail(e);

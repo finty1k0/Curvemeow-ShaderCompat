@@ -16,7 +16,7 @@ final class LodDisk {
     private static final ExecutorService IO =
             Executors.newSingleThreadExecutor(
                     job -> {
-                        Thread worker = new Thread(job, "CurveMeow LOD cache");
+                        Thread worker = new Thread(job, "Curvemeow LOD cache");
                         worker.setDaemon(true);
                         return worker;
                     });
@@ -33,7 +33,7 @@ final class LodDisk {
                                         Thread.currentThread().interrupt();
                                     }
                                 },
-                                "CurveMeow LOD flush"));
+                                "Curvemeow LOD flush"));
     }
 
     private record Read(Column key, CompletableFuture<Map<V, Cell>> result) {}

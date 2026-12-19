@@ -13,7 +13,7 @@ import java.nio.ByteBuffer;
 import java.util.*;
 
 /**
- * Build triangles directly from CurveMeow's already partitioned Forge baked quads. Buffer and
+ * Build triangles directly from Curvemeow's already partitioned Forge baked quads. Buffer and
  * vertex layout are owned here, not borrowed from the terrain renderer.
  */
 final class TileMesh {

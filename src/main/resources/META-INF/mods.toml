@@ -8,7 +8,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 displayTest="IGNORE_ALL_VERSION"
-description='''In-memory Oculus shader rules and optional CurveMeow geometry at NeoVoxy LOD0.'''
+description='''In-memory Oculus shader rules and optional Curvemeow geometry at NeoVoxy LOD0.'''
 
 [[dependencies.${mod_id}]]
     modId="forge"

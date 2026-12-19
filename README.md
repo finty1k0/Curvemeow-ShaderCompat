@@ -1,20 +1,22 @@
-# CurveMeow Shader Compat 0.2.1
+# Curvemeow Shader Compat 0.2.1
+
+Curvemeow 取自 **Curve Mesh Overlay Workspace**（Curve 加上后三个单词的首字母）。
 
 在 Minecraft 1.20.1 Forge 客户端加载光影时，根据 TOML 规则在内存中替换着色器代码和属性。原始 ZIP、目录里的光影源码和玩家的光影选项保持原样。每次 Oculus 加载光影时重新选取规则，正常绘制时不会检索源码。
 
 ## 安装
 
-把 `curvemeow-shader-compat-0.2.1.jar` 放入客户端实例的 `mods/`，搭配 CurveMeow、Embeddium 和 Oculus，直接选用原始光影包。不要同时安装旧开发版。无需安装到服务器，无需生成配置。光影规则和 NeoVoxy 联动可以独立运行。仅使用光影修复时可不装 CurveMeow 和 NeoVoxy。仅使用远景联动时可不装 Oculus。
+把 `curvemeow-shader-compat-0.2.1.jar` 放入客户端实例的 `mods/`，搭配 Curvemeow、Embeddium 和 Oculus，直接选用原始光影包。不要同时安装旧开发版。无需安装到服务器，无需生成配置。光影规则和 NeoVoxy 联动可以独立运行。仅使用光影修复时可不装 Curvemeow 和 NeoVoxy。仅使用远景联动时可不装 Oculus。
 
 实测环境为 Forge 47.4.17、Embeddium 0.3.31、Oculus 1.8.0、Intel Arc Graphics。其他版本的内部方法可能不同。
 
 ## NeoVoxy 精细远景
 
-用 Forge 1.20.1、Embeddium、CurveMeow 0.5.5、[NeoVoxy Forge 客户端](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 和本模组联用。测试版本为 NeoVoxy 0.4.0-beta.2，依赖其 MDIC 渲染路径和远景绘制钩子。该 JAR 不含 NeoVoxy 的类、资源、源码或嵌套 JAR，用户需分别安装。其他分支的 Voxy 不保证兼容。
+用 Forge 1.20.1、Embeddium、Curvemeow 0.5.5、[NeoVoxy Forge 客户端](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 和本模组联用。测试版本为 NeoVoxy 0.4.0-beta.2，依赖其 MDIC 渲染路径和远景绘制钩子。该 JAR 不含 NeoVoxy 的类、资源、源码或嵌套 JAR，用户需分别安装。其他分支的 Voxy 不保证兼容。
 
 1. 在 NeoVoxy 中启用渲染，选择较高的渲染质量。验证时使用最高档，`sub_division_size` 为 28。需要光影时使用兼容 Voxy 的光影包。世界曲率请保持关闭。
 2. 首次使用 0.2.1 时，让建筑进入一次正常视距以建立缓存。以后可直接从远处进入世界。当 NeoVoxy 对该区域绘制最高精度 **LOD0** 时，切面、体素形状和贴纸可见。更粗层级继续使用 NeoVoxy 的原模型。可见范围由实际 LOD 选择决定，与屏幕分辨率、视角和质量设置有关。
-3. 日志中的 `[CMSC] NeoVoxy LOD0 hook installed` 表示已注册，`CurveMeow LOD0 batches submitted` 表示开始提交兼容绘制。传入 JVM 参数 `-Dcmsc.disableLod=true` 可独立关闭该功能。
+3. 日志中的 `[CMSC] NeoVoxy LOD0 hook installed` 表示已注册，`Curvemeow LOD0 batches submitted` 表示开始提交兼容绘制。传入 JVM 参数 `-Dcmsc.disableLod=true` 可独立关闭该功能。
 
 **数据和限制**
 
