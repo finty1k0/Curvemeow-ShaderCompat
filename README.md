@@ -2,6 +2,14 @@
 
 Curvemeow 取自 **Curve Mesh Overlay Workspace**（Curve 加上后三个单词的首字母）。
 
+> 代码由 AI 辅助编写。
+>
+> **当前为测试版本，请谨慎使用并注意备份存档数据。**
+>
+> This code was written with AI assistance.
+>
+> **This is a beta release. Use it with caution and back up your Minecraft worlds.**
+
 在 Minecraft 1.20.1 Forge 客户端加载光影时，根据 TOML 规则在内存中替换着色器代码和属性。原始 ZIP、目录里的光影源码和玩家的光影选项保持原样。每次 Oculus 加载光影时重新选取规则，正常绘制时不会检索源码。
 
 ## 安装
