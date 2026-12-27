@@ -26,10 +26,12 @@ minecraft {
     }
 }
 
+def core = file(providers.gradleProperty('curveClasses').getOrElse('../0/build/classes/java/main'))
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     // Development signatures only, never bundled.
-    compileOnly files(providers.gradleProperty("curveClasses").getOrElse("../0/build/classes/java/main"))
+    compileOnly files(core)
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
@@ -69,3 +71,7 @@ tasks.withType(Jar).configureEach {
     from(project.files('LICENSE.txt', 'NOTICE.txt')) { into 'META-INF' }
     from('licenses') { into 'META-INF/licenses' }
 }
+
+apply from: 'gradle/regression.gradle'
+dependencies { regressionImplementation files(core) }
+apply from: 'gradle/architecture.gradle'

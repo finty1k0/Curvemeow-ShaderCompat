@@ -1,0 +1,17 @@
+// This suite runs without a game instance. Keep optional mods off the test runtime.
+sourceSets {
+    regression {
+        compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.testRuntimeClasspath
+    }
+}
+
+tasks.register('regression', JavaExec) {
+    group = 'verification'
+    dependsOn regressionClasses
+    classpath = sourceSets.regression.runtimeClasspath
+    mainClass = 'io.finty.curvemeow.shadercompat.rules.RuleChecks'
+    enableAssertions = true
+    doFirst { mkdir layout.buildDirectory.dir('regression') }
+}
+check.dependsOn tasks.named('regression')
