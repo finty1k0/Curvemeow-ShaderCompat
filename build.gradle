@@ -40,8 +40,8 @@ mixin {
 
 tasks.named('compileJava') {
     doFirst {
-        if (!classpath.files.any { new File(it, 'io/finty/curvemeow/forge/Cells.class').exists() })
-            throw new GradleException('Run classes in ../0 first or supply -PcurveClasses=<compiled classes directory>')
+        if (!classpath.files.any { new File(it, 'io/finty/curvemeow/client/ClientGeometry.class').exists() })
+            throw new GradleException('Run classes for Curvemeow 0.6.2 in ../0 first or supply -PcurveClasses=<compiled classes directory>')
     }
 }
 

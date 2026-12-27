@@ -1,6 +1,12 @@
 package io.finty.curvemeow.shadercompat.lod;
 
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.model.data.ModelData;
+import io.finty.curvemeow.render.SectionGeometry;
 
-record LodSample(BlockState state, ModelData model, int blockLight, int skyLight, int cost) {}
+import net.minecraft.world.level.block.state.BlockState;
+
+record LodSample(BlockState state, SectionGeometry.Input input, int blockLight, int skyLight) {
+    int cost() {
+        return input.design().shape().mesh().triangles().size()
+                + input.design().decals().size() * 8;
+    }
+}

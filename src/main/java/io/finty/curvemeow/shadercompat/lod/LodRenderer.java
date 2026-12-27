@@ -71,7 +71,7 @@ final class LodRenderer {
                     continue;
                 }
                 section.clearGpu();
-                section.gpu = TileMesh.bake(section.cells, Math.min(196608, budget));
+                section.gpu = TileMesh.bake(section.children.values(), 196608);
                 section.dirty = false;
                 builds++;
             }

@@ -26,9 +26,14 @@ public final class LodBridge {
     public static void install() {
         if (Boolean.getBoolean("cmsc.disableLod")) return;
         try {
+            Class.forName(
+                    "io.finty.curvemeow.client.ClientGeometry",
+                    false,
+                    LodBridge.class.getClassLoader());
             var hooks = new NeoHooks();
             hooks.register(LodBridge::callback);
             cache = new SectionCache();
+            cache.subscribe();
             renderer = new LodRenderer();
             api = hooks;
             LogUtils.getLogger().info("[CMSC] NeoVoxy LOD0 hook installed");
@@ -54,18 +59,10 @@ public final class LodBridge {
         return null;
     }
 
-    private static void fail(Throwable e) {
+    static void fail(Throwable e) {
         api = null;
         pipeline = viewport = null;
         LogUtils.getLogger().warn("[CMSC] Optional LOD bridge disabled. Keeping normal terrain", e);
-    }
-
-    public static void snapshot(Object packet) {
-        try {
-            cache.receive(packet);
-        } catch (RuntimeException | LinkageError e) {
-            fail(e);
-        }
     }
 
     public static void begin(Object owner, Object view) {

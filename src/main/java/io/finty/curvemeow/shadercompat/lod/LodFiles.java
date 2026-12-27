@@ -3,6 +3,7 @@ package io.finty.curvemeow.shadercompat.lod;
 import io.finty.curvemeow.geometry.V;
 import io.finty.curvemeow.templates.Design;
 import io.finty.curvemeow.templates.Mpd;
+import io.finty.curvemeow.templates.Surface;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +45,12 @@ final class LodFiles {
         }
     }
 
-    record Cell(String block, Design design, int blockLight, int skyLight) {
+    record Cell(
+            String block, Design design, int blockLight, int skyLight, Surface.Binding surface) {
+        Cell(String block, Design design, int blockLight, int skyLight) {
+            this(block, design, blockLight, skyLight, null);
+        }
+
         Cell {
             if (blockLight < 0
                     || skyLight < 0
@@ -142,7 +148,11 @@ final class LodFiles {
             entries.put(
                     e.getKey(),
                     new Mpd.Entry(
-                            e.getValue().block, 0, new Design(d.shape(), List.of(), d.decals())));
+                            e.getValue().block,
+                            0,
+                            new Design(d.shape(), List.of(), d.decals()),
+                            null,
+                            e.getValue().surface()));
         }
         byte[] text = Mpd.region(region(key), entries).getBytes(StandardCharsets.UTF_8);
         if (text.length > MAX_RAW) {
@@ -222,7 +232,8 @@ final class LodFiles {
                                 e.getValue().block(),
                                 e.getValue().design(),
                                 value & 15,
-                                value >> 4));
+                                value >> 4,
+                                e.getValue().surface()));
             }
             return result;
         }
