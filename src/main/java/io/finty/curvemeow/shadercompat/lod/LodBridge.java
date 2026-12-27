@@ -33,7 +33,7 @@ public final class LodBridge {
             var hooks = new NeoHooks();
             hooks.register(LodBridge::callback);
             cache = new SectionCache();
-            cache.subscribe();
+            cache.subscribe(LodBridge::enabled, LodBridge::fail);
             renderer = new LodRenderer();
             api = hooks;
             LogUtils.getLogger().info("[CMSC] NeoVoxy LOD0 hook installed");
@@ -61,7 +61,11 @@ public final class LodBridge {
 
     static void fail(Throwable e) {
         api = null;
-        pipeline = viewport = null;
+        try {
+            clear();
+        } catch (RuntimeException | LinkageError cleanup) {
+            if (cleanup != e) e.addSuppressed(cleanup);
+        }
         LogUtils.getLogger().warn("[CMSC] Optional LOD bridge disabled. Keeping normal terrain", e);
     }
 
@@ -72,7 +76,11 @@ public final class LodBridge {
         try {
             var level = Minecraft.getInstance().level;
             cache.reset(level);
-            if (level == null || api.curve.getInt(api.config.get(null)) >= 50) return;
+            if (level == null) {
+                renderer.release();
+                return;
+            }
+            if (api.curve.getInt(api.config.get(null)) >= 50) return;
             var center =
                     SectionCache.Key.camera(
                             api.x.getDouble(view), api.y.getDouble(view), api.z.getDouble(view));
@@ -122,13 +130,14 @@ public final class LodBridge {
     }
 
     static void reload() {
-        if (cache != null) cache.invalidate();
+        pipeline = viewport = null;
+        bound = false;
+        if (renderer != null) renderer.release();
     }
 
     private static void clear() {
         if (cache != null) cache.reset(null);
-        if (renderer != null) renderer.release();
-        pipeline = viewport = null;
+        reload();
     }
 
     @SubscribeEvent

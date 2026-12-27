@@ -7,18 +7,18 @@ import static org.lwjgl.opengl.GL45C.*;
 import org.lwjgl.system.MemoryUtil;
 
 /** Owns the OpenGL buffers for one uploaded tile. */
-final class TileMesh {
-    final int[] bits;
-    final int vertices;
-    int vao;
-    private int vbo;
+final class TileMesh implements LodBatches.Buffer {
+    private int vao, vbo;
 
-    private TileMesh(TileGeometry geometry) {
-        bits = geometry.bits;
-        vertices = geometry.vertices();
+    private TileMesh() {}
+
+    @Override
+    public void bind() {
+        glBindVertexArray(vao);
     }
 
-    void free() {
+    @Override
+    public void free() {
         if (vao != 0) glDeleteVertexArrays(vao);
         if (vbo != 0) glDeleteBuffers(vbo);
         vao = vbo = 0;
@@ -32,9 +32,9 @@ final class TileMesh {
     }
 
     static TileMesh upload(TileGeometry geometry) {
-        if (geometry.vertices() == 0) return null;
-        var tile = new TileMesh(geometry);
-        var data = MemoryUtil.memAlloc(tile.vertices * STRIDE);
+        var tile = new TileMesh();
+        int size = geometry.vertices() * STRIDE;
+        var data = MemoryUtil.memAlloc(size);
         try {
             geometry.write(data);
             tile.vbo = glCreateBuffers();
@@ -42,7 +42,7 @@ final class TileMesh {
             if (tile.vbo == 0 || tile.vao == 0)
                 throw new IllegalStateException("Cannot allocate LOD buffers");
             glNamedBufferData(tile.vbo, data.flip(), GL_STATIC_DRAW);
-            if (glGetNamedBufferParameteri(tile.vbo, GL_BUFFER_SIZE) != tile.vertices * STRIDE)
+            if (glGetNamedBufferParameteri(tile.vbo, GL_BUFFER_SIZE) != size)
                 throw new IllegalStateException("LOD upload incomplete");
             glVertexArrayVertexBuffer(tile.vao, 0, tile.vbo, 0, STRIDE);
             tile.attribute(0, 3, GL_FLOAT, false, 0);

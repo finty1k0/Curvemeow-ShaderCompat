@@ -34,6 +34,7 @@ public class LodChecks {
 
     public static void run() {
         geometry();
+        BatchChecks.run();
         var cells = new BitSet();
         for (int x = -32; x < 0; x++)
             for (int y = -64; y < -32; y++)

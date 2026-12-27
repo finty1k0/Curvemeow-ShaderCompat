@@ -28,6 +28,10 @@ tasks.register('architectureCheck') {
             def game = target.startsWith('net.minecraft') || target.startsWith('com.mojang.')
             def edge = from + ' -> ' + to
             if (!allowed.containsKey(a) || (local && a != b && !(b in allowed[a]))) problems << edge
+            if (from == 'lod.SectionCache' && (target.startsWith('org.lwjgl.') ||
+                    to in ['lod.TileMesh', 'lod.TileGeometry', 'lod.LodRenderer', 'lod.LodBatches', 'lod.LodBridge'])) problems << edge
+            if (from == 'lod.LodBatches' && (target.startsWith('org.lwjgl.') ||
+                    to in ['lod.TileMesh', 'lod.LodRenderer', 'lod.LodBridge'])) problems << edge
             if (from == 'lod.TileGeometry' && (target.startsWith('org.lwjgl.') ||
                     to in ['lod.TileMesh', 'lod.LodRenderer'])) problems << edge
             if (from == 'lod.TileMesh' && to == 'lod.SectionCache') problems << edge

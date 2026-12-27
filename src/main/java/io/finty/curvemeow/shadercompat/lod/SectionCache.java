@@ -21,6 +21,8 @@ import net.minecraft.world.level.LightLayer;
 
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * Keep only client-authorized snapshots. Leaving render distance must not erase them. A subsequent
@@ -49,13 +51,20 @@ final class SectionCache {
         final Map<BlockPos, LodSample> cells;
         final int cost;
         final boolean indexed;
-        SectionGeometry geometry;
-        TileGeometry.Packed packed;
+        final SectionGeometry geometry;
 
         Child(Map<BlockPos, LodSample> cells) {
+            geometry = null;
             this.cells = Map.copyOf(cells);
             cost = cells.values().stream().mapToInt(LodSample::cost).sum();
             indexed = cells.values().stream().anyMatch(s -> s.input().binding() != null);
+        }
+
+        private Child(Child source, SectionGeometry geometry) {
+            this.cells = source.cells;
+            this.cost = source.cost;
+            this.indexed = source.indexed;
+            this.geometry = geometry;
         }
 
         boolean matches(SectionGeometry g) {
@@ -70,19 +79,24 @@ final class SectionCache {
         }
     }
 
-    static final class Section {
-        final Map<Long, Child> children = new LinkedHashMap<>();
-        boolean dirty = true;
-        TileMesh gpu;
+    /** Read-only to the renderer. Child identity changes when its samples or mesh change. */
+    static final class Tile {
+        private final Map<Long, Child> children = new LinkedHashMap<>();
+        private final Collection<Child> view =
+                Collections.unmodifiableCollection(children.values());
+        private long version;
 
-        void clearGpu() {
-            if (gpu != null) gpu.free();
-            gpu = null;
-            dirty = true;
+        Collection<Child> children() {
+            return view;
+        }
+
+        long version() {
+            return version;
         }
     }
 
-    final LinkedHashMap<Key, Section> sections = new LinkedHashMap<>(64, .75f, true);
+    private final LinkedHashMap<Key, Tile> sections = new LinkedHashMap<>(64, .75f, true);
+    private final Map<Key, Tile> view = Collections.unmodifiableMap(sections);
     private final Set<Column> resident = new HashSet<>();
     private final Map<Long, Child> pending = new LinkedHashMap<>();
     private final ArrayDeque<Build> builds = new ArrayDeque<>();
@@ -99,11 +113,19 @@ final class SectionCache {
     private LodDisk disk;
     private int total;
     private ClientLevel world;
-    long revision;
+    private long revision;
+
+    long revision() {
+        return revision;
+    }
+
+    Map<Key, Tile> tiles() {
+        return view;
+    }
 
     void reset(ClientLevel level) {
         if (world == level) return;
-        invalidate();
+        revision++;
         sections.clear();
         resident.clear();
         pending.clear();
@@ -114,29 +136,21 @@ final class SectionCache {
         total = 0;
     }
 
-    void invalidate() {
-        for (var section : sections.values()) {
-            section.clearGpu();
-            for (var child : section.children.values()) child.packed = null;
-        }
-        revision++;
-    }
-
-    void subscribe() {
+    void subscribe(BooleanSupplier enabled, Consumer<Throwable> failure) {
         ClientGeometry.listen(
                 new ClientGeometry.Listener() {
                     public void changed(
                             ClientLevel level, long column, Set<Long> keys, boolean reset) {
-                        if (!LodBridge.enabled()) return;
+                        if (!enabled.getAsBoolean()) return;
                         try {
                             receive(level, column, keys, reset);
                         } catch (RuntimeException | LinkageError e) {
-                            LodBridge.fail(e);
+                            failure.accept(e);
                         }
                     }
 
                     public void ready(ClientLevel level, SectionGeometry geometry) {
-                        if (!LodBridge.enabled() || level != world) return;
+                        if (!enabled.getAsBoolean() || level != world) return;
                         var key = geometry.key();
                         var section = sections.get(parent(key));
                         if (section == null) return;
@@ -208,43 +222,37 @@ final class SectionCache {
         return Key.at(SectionPos.of(key).origin());
     }
 
-    private void replace(long key, Child next) {
+    void replace(long key, Child next) {
         pending.remove(key);
         var parent = parent(key);
         var tile = sections.get(parent);
         if (tile == null) {
             if (next == null) return;
-            sections.put(parent, tile = new Section());
+            sections.put(parent, tile = new Tile());
         }
         var old = tile.children.remove(key);
         if (old != null) total -= old.cost;
         if (next != null) {
-            tile.children.put(key, next);
             var origin = SectionPos.of(key).origin();
             resident.add(new Column(origin.getX() >> 4, origin.getZ() >> 4));
             total += next.cost;
             if (next.indexed) {
                 var live = ClientGeometry.section(key);
-                if (next.matches(live)) next.geometry = live;
+                if (next.matches(live)) next = new Child(next, live);
                 else pending.put(key, next);
             }
+            tile.children.put(key, next);
         }
-        tile.dirty = true;
-        if (tile.children.isEmpty()) {
-            tile.clearGpu();
-            sections.remove(parent);
-        }
-        revision++;
+        tile.version = ++revision;
+        if (tile.children.isEmpty()) sections.remove(parent);
     }
 
-    private void publish(long key, Child child, SectionGeometry geometry) {
+    void publish(long key, Child child, SectionGeometry geometry) {
         var tile = sections.get(parent(key));
         if (tile == null || tile.children.get(key) != child || child.geometry == geometry) return;
         pending.remove(key);
-        child.geometry = geometry;
-        child.packed = null;
-        tile.dirty = true;
-        revision++;
+        tile.children.put(key, new Child(child, geometry));
+        tile.version = ++revision;
     }
 
     // Disk entries and columns that left the live world before publication build independently.
@@ -326,11 +334,10 @@ final class SectionCache {
         }
     }
 
-    private void trim() {
+    void trim() {
         while (sections.size() > 2048 || total > 524288) {
             var eldest = sections.entrySet().iterator();
             var tile = eldest.next().getValue();
-            tile.clearGpu();
             tile.children.forEach(
                     (key, child) -> {
                         total -= child.cost;
