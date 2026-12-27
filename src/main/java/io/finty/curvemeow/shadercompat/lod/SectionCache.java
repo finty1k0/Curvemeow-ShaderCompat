@@ -50,7 +50,7 @@ final class SectionCache {
         final int cost;
         final boolean indexed;
         SectionGeometry geometry;
-        TileMesh.Packed packed;
+        TileGeometry.Packed packed;
 
         Child(Map<BlockPos, LodSample> cells) {
             this.cells = Map.copyOf(cells);

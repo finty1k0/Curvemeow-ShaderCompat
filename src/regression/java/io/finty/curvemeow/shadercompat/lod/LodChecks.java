@@ -1,5 +1,6 @@
 package io.finty.curvemeow.shadercompat.lod;
 
+import java.nio.ByteBuffer;
 import java.util.*;
 
 public class LodChecks {
@@ -7,7 +8,32 @@ public class LodChecks {
         if (!ok) throw new AssertionError("LOD0 selection");
     }
 
+    private static void geometry() {
+        var tile = new TileGeometry();
+        tile.add(TileGeometry.Packed.EMPTY);
+        check(tile.vertices() == 0);
+        int stride = TileGeometry.STRIDE;
+        var a = new byte[3 * stride];
+        var b = new byte[6 * stride];
+        a[0] = 11;
+        b[0] = 22;
+        tile.add(new TileGeometry.Packed(a, new int[] {1}));
+        tile.add(new TileGeometry.Packed(b, new int[] {4, 2}));
+        var bytes = ByteBuffer.allocate(9 * stride);
+        tile.write(bytes);
+        check(bytes.position() == 9 * stride && bytes.get(0) == 11 && bytes.get(3 * stride) == 22);
+        check(tile.bits[0] == 5 && tile.bits[1] == 2);
+        var full = new TileGeometry();
+        full.add(
+                new TileGeometry.Packed(
+                        new byte[TileGeometry.MAX_VERTICES * stride], new int[] {8}));
+        full.add(new TileGeometry.Packed(a, new int[] {16}));
+        check(full.vertices() == TileGeometry.MAX_VERTICES && full.bits[0] == 8);
+        System.out.println("LOD vertex order and whole-child mask budget passed");
+    }
+
     public static void run() {
+        geometry();
         var cells = new BitSet();
         for (int x = -32; x < 0; x++)
             for (int y = -64; y < -32; y++)

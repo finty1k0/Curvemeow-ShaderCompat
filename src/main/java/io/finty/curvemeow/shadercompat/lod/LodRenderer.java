@@ -71,7 +71,13 @@ final class LodRenderer {
                     continue;
                 }
                 section.clearGpu();
-                section.gpu = TileMesh.bake(section.children.values(), 196608);
+                var geometry = new TileGeometry();
+                for (var child : section.children.values()) {
+                    if (child.indexed && child.geometry == null) continue;
+                    if (child.packed == null) child.packed = TileGeometry.pack(child);
+                    geometry.add(child.packed);
+                }
+                section.gpu = TileMesh.upload(geometry);
                 section.dirty = false;
                 builds++;
             }
