@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-Minecraft Java 1.20.1 · Forge 47.x · Beta 0.2.2 · [LGPL-3.0-only](LICENSE.txt) · [第三方声明](NOTICE.txt)
+Minecraft Java 1.20.1 · Forge 47.x · Beta 0.2.3 · [LGPL-3.0-only](LICENSE.txt) · [第三方声明](NOTICE.txt)
 
 Curvemeow Shader Compat: 修正部分光影包在雕刻面上的显示问题、让 NeoVoxy 远景显示方块的实际形状和贴纸的客户端 Mod
 
@@ -17,7 +17,7 @@ LOD0 桥接需要 Curvemeow 0.6.2 的区段接口。每个 32³ 远景批次复�
 已加载区域的形状和贴纸单独缓存在本地，重新进入世界后可直接从远处看到
 缓存独立于 NeoVoxy 的数据库，远处建筑的改动会在相应区块重新同步后显示
 
-目前适配 Oculus 1.8.0、Embeddium 0.3.31、Curvemeow 0.6.2 和 [NeoVoxy Forge](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 0.4.0-beta.2
+目前适配 Oculus 1.8.0、Embeddium 0.3.31、Curvemeow 0.6.5 和 [NeoVoxy Forge](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 0.4.0-beta.2
 
 ## 远景地形读取
 

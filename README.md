@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-Minecraft Java 1.20.1 · Forge 47.x · Beta 0.2.2 · [LGPL-3.0-only](LICENSE.txt) · [Third-party notices](NOTICE.txt)
+Minecraft Java 1.20.1 · Forge 47.x · Beta 0.2.3 · [LGPL-3.0-only](LICENSE.txt) · [Third-party notices](NOTICE.txt)
 
 Curvemeow Shader Compat is a client-side mod for shader fixes on carved surfaces and distant rendering with NeoVoxy. The two features work independently.
 
@@ -19,7 +19,7 @@ The LOD0 bridge requires the Curvemeow 0.6.2 section API. Each 32³ tile reuses 
 A local cache stores shapes and decals separately from NeoVoxy’s database, so they can appear in the distance as soon as the world reopens.\
 Changes made since the last visit appear when the client receives fresh chunk data.
 
-This beta targets Oculus 1.8.0, Embeddium 0.3.31, Curvemeow 0.6.2 and [NeoVoxy Forge](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 0.4.0-beta.2.
+This beta targets Oculus 1.8.0, Embeddium 0.3.31, Curvemeow 0.6.5 and [NeoVoxy Forge](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 0.4.0-beta.2.
 
 ## Terrain cache access
 
