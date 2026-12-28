@@ -4,7 +4,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Arrays;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import java.util.function.IntUnaryOperator;
 
 /** Request-scoped, single-worker access to the existing client cache. Close on every exit. */
@@ -13,6 +15,7 @@ public final class TerrainReader implements AutoCloseable {
     private final Object engine, mapper;
     private final AutoCloseable view;
     private boolean closed;
+    private BiomePalette biomes;
 
     /** Returns null when no live cache is attached. Never creates an engine or a vanilla chunk. */
     public static TerrainReader open(Level level) throws ReflectiveOperationException {
@@ -54,7 +57,30 @@ public final class TerrainReader implements AutoCloseable {
 
     private boolean visiting;
 
-    private int access(int lod, int x, int y, int z, int[] out, Consumer<IntUnaryOperator> receiver)
+    /**
+     * Optional name lookup for selected samples. Null means unknown. Both operators expire when the
+     * callback returns. The palette is requested only for biome-aware surveys.
+     */
+    public int visitBiomes(
+            int lod,
+            int x,
+            int y,
+            int z,
+            BiConsumer<IntUnaryOperator, IntFunction<String>> receiver)
+            throws Exception {
+        if (closed) throw new IllegalStateException("Reader closed");
+        if (biomes == null) biomes = BiomePalette.load(mapper);
+        return access(
+                lod,
+                x,
+                y,
+                z,
+                null,
+                samples -> receiver.accept(samples, index -> samples.biome(index, biomes)));
+    }
+
+    private int access(
+            int lod, int x, int y, int z, int[] out, Consumer<? super SectionSamples> receiver)
             throws Exception {
         if (closed) throw new IllegalStateException("Reader closed");
         if (visiting) throw new IllegalStateException("Nested terrain visit");

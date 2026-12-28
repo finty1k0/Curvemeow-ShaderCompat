@@ -43,6 +43,11 @@ public final class TerrainChecks {
         data[2051] = 1024;
         var selected = new SectionSamples(data, 1057, known, fetch, block);
         try (selected) {
+            var names = new BiomePalette(block, new String[] {"a", "b", "c"});
+            assert selected.biome(1057, names) == null;
+            assert selected.biome(2051, names) == null;
+            assert selected.biome(32767, names).equals("c");
+            assert selected.biome(0, names).equals("a");
             assert selected.applyAsInt(1057) == -1
                     && selected.applyAsInt(2051) == 4
                     && selected.applyAsInt(32767) == 2;
