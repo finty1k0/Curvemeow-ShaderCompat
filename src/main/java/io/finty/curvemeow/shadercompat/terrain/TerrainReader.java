@@ -4,6 +4,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Arrays;
+import java.util.function.Consumer;
+import java.util.function.IntUnaryOperator;
 
 /** Request-scoped, single-worker access to the existing client cache. Close on every exit. */
 public final class TerrainReader implements AutoCloseable {
@@ -34,10 +36,30 @@ public final class TerrainReader implements AutoCloseable {
      * False means the entire section is missing.
      */
     public boolean read(int lod, int x, int y, int z, int[] out) throws Exception {
+        if (out.length != 32768) throw new IllegalArgumentException("Expected 32 cubed samples");
+        int status = access(lod, x, y, z, out, null);
+        if (status <= 0) Arrays.fill(out, status);
+        return status >= 0;
+    }
+
+    /**
+     * Visit selected samples without copying or resolving an entire section. The callback is
+     * synchronous, its index operator expires on return. Result -1 means missing, 0 means fully
+     * known air (neither invokes the callback), 1 means visited. Same index layout as read.
+     */
+    public int visit(int lod, int x, int y, int z, Consumer<IntUnaryOperator> receiver)
+            throws Exception {
+        return access(lod, x, y, z, null, java.util.Objects.requireNonNull(receiver));
+    }
+
+    private boolean visiting;
+
+    private int access(int lod, int x, int y, int z, int[] out, Consumer<IntUnaryOperator> receiver)
+            throws Exception {
         if (closed) throw new IllegalStateException("Reader closed");
+        if (visiting) throw new IllegalStateException("Nested terrain visit");
         if (lod < 0
                 || lod > 4
-                || out.length != 32768
                 || y < -128
                 || y > 127
                 || x < -8388608
@@ -45,18 +67,27 @@ public final class TerrainReader implements AutoCloseable {
                 || z < -8388608
                 || z > 8388607) throw new IllegalArgumentException("Invalid NeoVoxy section");
         Object section = api.acquire.invoke(engine, lod, x, y, z);
-        if (section == null) {
-            Arrays.fill(out, -1);
-            return false;
-        }
+        if (section == null) return -1;
+        visiting = true;
         try (var borrowed = view) {
+            Object mask = api.coverage.invoke(section);
+            if (receiver != null
+                    && (int) api.mode.invoke(mask) == 1
+                    && (int) api.blocks.invoke(section) == 0
+                    && (byte) api.children.invoke(section) == 0) return 0;
             api.open.invoke(borrowed, engine, section);
             // SurfaceWorldView resolves uniform storage and surface carriers. Its array
             // may alias a live section or view scratch space and must never escape.
-            Object mask = api.coverage.invoke(section);
-            NeoTerrain.decode((long[]) api.data.invoke(borrowed), mask, api.known, api.id, out);
-            return true;
+            if (receiver == null)
+                NeoTerrain.decode((long[]) api.data.invoke(borrowed), mask, api.known, api.id, out);
+            else
+                try (var samples =
+                        new SectionSamples(borrowed, mask, api.known, api.voxel, api.id)) {
+                    receiver.accept(samples);
+                }
+            return 1;
         } finally {
+            visiting = false;
             api.drop.invoke(section);
         }
     }
@@ -69,6 +100,7 @@ public final class TerrainReader implements AutoCloseable {
 
     @Override
     public void close() throws ReflectiveOperationException {
+        if (visiting) throw new IllegalStateException("Terrain visit still in progress");
         if (!closed) {
             closed = true;
             api.release.invoke(engine);

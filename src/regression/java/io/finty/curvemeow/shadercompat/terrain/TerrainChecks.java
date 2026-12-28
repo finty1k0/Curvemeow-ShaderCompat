@@ -11,6 +11,10 @@ public final class TerrainChecks {
         return (int) (v >> 8);
     }
 
+    private static long sample(Object view, int x, int y, int z) {
+        return ((long[]) view)[(y << 10) | (z << 5) | x];
+    }
+
     public static void run() throws Exception {
         var lookup = MethodHandles.lookup();
         var known =
@@ -30,6 +34,24 @@ public final class TerrainChecks {
         assert out[0] == 0 && out[1057] == -1 && out[32767] == 2;
         NeoTerrain.decode(data, 32767, known, block, out);
         assert out[1057] == 1 && out[32767] == -1;
+        var fetch =
+                lookup.findStatic(
+                        TerrainChecks.class,
+                        "sample",
+                        MethodType.methodType(
+                                long.class, Object.class, int.class, int.class, int.class));
+        data[2051] = 1024;
+        var selected = new SectionSamples(data, 1057, known, fetch, block);
+        try (selected) {
+            assert selected.applyAsInt(1057) == -1
+                    && selected.applyAsInt(2051) == 4
+                    && selected.applyAsInt(32767) == 2;
+        }
+        try {
+            selected.applyAsInt(0);
+            throw new AssertionError("Escaped section");
+        } catch (IllegalStateException expected) {
+        }
         try {
             new NeoTerrain();
             throw new AssertionError("Unexpected NeoVoxy runtime");

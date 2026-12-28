@@ -16,7 +16,8 @@ final class NeoTerrain {
 
     final Method current, live, retain, release, mapper, block, acquire, drop, coverage, open, data;
     final Constructor<?> view;
-    final MethodHandle known, id;
+    final Method mode, blocks, children;
+    final MethodHandle known, id, voxel;
 
     NeoTerrain() throws ReflectiveOperationException {
         Class<?> engine = type("common.world.WorldEngine"),
@@ -32,6 +33,9 @@ final class NeoTerrain {
         acquire = engine.getMethod("acquireIfExists", int.class, int.class, int.class, int.class);
         drop = section.getMethod("release");
         coverage = section.getMethod("getSurfaceData");
+        mode = coverage.getReturnType().getMethod("mode");
+        blocks = section.getMethod("getNonEmptyBlockCount");
+        children = section.getMethod("getNonEmptyChildren");
         view = surface.getConstructor();
         open = surface.getMethod("open", engine, section);
         data = surface.getMethod("sectionData");
@@ -40,6 +44,11 @@ final class NeoTerrain {
                 lookup.unreflect(coverage.getReturnType().getMethod("isKnownVoxel", int.class))
                         .asType(MethodType.methodType(boolean.class, Object.class, int.class));
         id = lookup.unreflect(mappings.getMethod("getBlockId", long.class));
+        voxel =
+                lookup.unreflect(surface.getMethod("get", int.class, int.class, int.class))
+                        .asType(
+                                MethodType.methodType(
+                                        long.class, Object.class, int.class, int.class, int.class));
     }
 
     // Resolve coverage and palette indices without per-voxel reflection or boxing.
