@@ -45,6 +45,7 @@ public class RuleChecks {
             """;
 
     public static void main(String[] args) throws Exception {
+        io.finty.curvemeow.shadercompat.terrain.TerrainChecks.run();
         io.finty.curvemeow.shadercompat.lod.LodChecks.run();
         io.finty.curvemeow.shadercompat.lod.PersistenceChecks.run();
         io.finty.curvemeow.shadercompat.client.SessionChecks.run();

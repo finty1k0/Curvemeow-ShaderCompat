@@ -12,7 +12,7 @@ tasks.register('architectureCheck') {
         }
         def problems = [] as Set
         def seen = [] as Set
-        def allowed = [root: ['lod'], mixin: ['lod', 'client'], client: ['rules'], rules: [], lod: []]
+        def allowed = [root: ['lod'], mixin: ['lod', 'client'], client: ['rules'], rules: [], lod: [], terrain: []]
         def prefix = 'io.finty.curvemeow.shadercompat.'
         output.toString('UTF-8').eachLine { line ->
             def pair = line.trim().split(/\s+/)
@@ -36,6 +36,8 @@ tasks.register('architectureCheck') {
                     to in ['lod.TileMesh', 'lod.LodRenderer'])) problems << edge
             if (from == 'lod.TileMesh' && to == 'lod.SectionCache') problems << edge
             if (a == 'rules' && (game || target.startsWith('org.lwjgl.'))) problems << edge
+            if (a == 'terrain' && (target.startsWith('org.lwjgl.') ||
+                    target.startsWith('net.minecraft.client.') || target.startsWith('me.cortex.voxy.'))) problems << edge
             if (!local && target.startsWith('io.finty.curvemeow.') && a != 'lod') problems << edge
         }
         if (seen.empty) throw new GradleException('No production dependencies found')

@@ -19,6 +19,10 @@ LOD0 桥接需要 Curvemeow 0.6.2 的区段接口。每个 32³ 远景批次复�
 
 目前适配 Oculus 1.8.0、Embeddium 0.3.31、Curvemeow 0.6.2 和 [NeoVoxy Forge](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 0.4.0-beta.2
 
+## 远景地形读取
+
+Curvemeow MCP 可通过可选的 `terrain.TerrainReader` 读取当前客户端已有的 NeoVoxy 0.4.0-beta.2 缓存。每次请求使用一个读取器，用完关闭。支持 LOD 0–4，区段为 32³ 个采样单元。未覆盖位置与已知空气分开处理。读取不需要启用光影，不会申请原版区块票。缓存可能过期，粗层级会丢失细节。
+
 ## 开发验证
 
 使用 JDK 17。先在相邻的本体仓库 `../0` 运行 `./gradlew classes`，也可以用 `-PcurveClasses=<编译后的类目录>` 指定路径。运行 `./gradlew check`（Windows 用 `.\gradlew.bat check`）即可执行回归测试和依赖检查，无需启动游戏。只检查依赖时运行 `architectureCheck`。

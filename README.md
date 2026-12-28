@@ -21,6 +21,10 @@ Changes made since the last visit appear when the client receives fresh chunk da
 
 This beta targets Oculus 1.8.0, Embeddium 0.3.31, Curvemeow 0.6.2 and [NeoVoxy Forge](https://github.com/NHblock-Johnsnow/neo-voxy-multiversion) 0.4.0-beta.2.
 
+## Terrain cache access
+
+Curvemeow MCP can open an optional `terrain.TerrainReader` for the current client's existing NeoVoxy 0.4.0-beta.2 cache. Close the reader after each request. Sections contain 32³ samples at LOD 0–4. Unknown samples are distinct from known air. Reading needs no shader pack and requests no vanilla chunk tickets. Cached observations can be stale and coarse levels lose detail.
+
 ## Developer checks
 
 Use JDK 17. First run `./gradlew classes` in the adjacent Curvemeow checkout (`../0`), or pass `-PcurveClasses=<compiled classes directory>`. Run `./gradlew check` (`.\gradlew.bat check` on Windows) for regression tests and dependency checks without launching the game. Use `architectureCheck` to check dependencies alone.
